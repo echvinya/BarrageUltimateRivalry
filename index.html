@@ -1,0 +1,1585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Barrage: Ultimate Rivalry - Playtester</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#00f0ff">
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(reg => console.log('Service Worker registered successfully!', reg.scope))
+                    .catch(err => console.log('Service Worker registration failed: ', err));
+            });
+        }
+    </script>
+</head>
+<body>
+
+    <!-- Header -->
+    <header>
+        <div class="logo-container">
+            <img src="Barrage_logo.png" alt="Barrage Logo" class="logo-img" onerror="this.style.display='none';">
+            <span class="logo-text">Barrage: Ultimate Rivalry</span>
+        </div>
+        <div class="header-buttons">
+            <button class="btn btn-warning" id="rules-btn">Rules Guide</button>
+            <button class="btn btn-primary" id="admin-toggle-btn" style="display: none;">Debug / Admin</button>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="app-container">
+        
+        <!-- Game Screen -->
+        <main class="game-area" id="game-area">
+            
+            <!-- Opponent Panel -->
+            <section class="player-panel opponent" id="opponent-panel">
+                <div class="player-info">
+                    <div class="player-name-section">
+                        <div class="avatar">R</div>
+                        <div>
+                            <div class="player-title">Rival AI</div>
+                            <div class="status-badges" id="opponent-status"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="hp-container">
+                        <div class="hp-label" id="opponent-hp-text">20 / 20 HP</div>
+                        <div class="hp-bar-outer">
+                            <div class="hp-bar-inner" id="opponent-hp-bar" style="width: 100%;"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="selected-count" id="opponent-hand-count">Cards: 3</div>
+                </div>
+                
+                <!-- Opponent Hand -->
+                <div class="cards-row" id="opponent-hand-cards">
+                    <!-- Cards will be dynamically generated as face-down backs -->
+                </div>
+            </section>
+            
+            <!-- Battlefield Center -->
+            <section class="battlefield" id="battlefield">
+                
+                <!-- Player Side Played -->
+                <div class="battle-side player-side">
+                    <span class="side-label">Player Plays</span>
+                    <div class="played-cards" id="player-played-cards">
+                        <div class="card-placeholder">Idle</div>
+                    </div>
+                    <div class="battle-action-desc" id="player-action-desc" style="display:none;"></div>
+                </div>
+                
+                <!-- Deck visualizers -->
+                <div class="deck-piles-area">
+                    <div class="pile-visual deck">
+                        <span class="pile-label">Draw</span>
+                        <span class="pile-count" id="deck-count">48</span>
+                    </div>
+                    <div class="pile-visual discard">
+                        <span class="pile-label">Discard</span>
+                        <span class="pile-count" id="discard-count">0</span>
+                    </div>
+                </div>
+                
+                <!-- Opponent Side Played -->
+                <div class="battle-side opponent-side">
+                    <span class="side-label">Rival Plays</span>
+                    <div class="played-cards" id="opponent-played-cards">
+                        <div class="card-placeholder">Idle</div>
+                    </div>
+                    <div class="battle-action-desc" id="opponent-action-desc" style="display:none;"></div>
+                </div>
+                
+                <!-- VS Glow / Status Overlay -->
+                <div class="battle-vs vs-glow" id="vs-text">VS</div>
+                
+                <!-- Phase Banner Overlay -->
+                <div class="battle-overlay">
+                    <div class="phase-alert" id="phase-alert">
+                        <div class="phase-alert-title" id="phase-alert-title">YOUR TURN</div>
+                        <div class="phase-alert-text" id="phase-alert-text">Select cards to Attack or Charge</div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Controls Panel -->
+            <section class="controls-panel">
+                <div class="phase-indicator">
+                    <span class="phase-label">Active Phase</span>
+                    <span class="phase-name" id="phase-name">PLAYER ACTION</span>
+                </div>
+                
+                <div class="selected-combo-info" id="selected-combo-info">
+                    Select cards in hand to plan your move.
+                </div>
+                
+                <div class="action-buttons-group">
+                    <button class="btn btn-primary" id="play-btn" disabled>Play Selected</button>
+                    <button class="btn" id="charge-btn">Charge</button>
+                    <button class="btn btn-danger" id="defend-btn" style="display:none;" disabled>Defend</button>
+                    <button class="btn btn-warning" id="tank-btn" style="display:none;">Tank Damage</button>
+                    <button class="btn btn-warning" id="accept-discard-btn" style="display:none;">Accept Discard</button>
+                    <button class="btn" id="deselect-btn">Clear Selection</button>
+                </div>
+            </section>
+            
+            <!-- Player Panel -->
+            <section class="player-panel player" id="player-panel">
+                <div class="player-info">
+                    <div class="player-name-section">
+                        <div class="avatar">P</div>
+                        <div>
+                            <div class="player-title">You (Challenger)</div>
+                            <div class="status-badges" id="player-status"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="hp-container">
+                        <div class="hp-label" id="player-hp-text">20 / 20 HP</div>
+                        <div class="hp-bar-outer">
+                            <div class="hp-bar-inner" id="player-hp-bar" style="width: 100%;"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="selected-count" id="player-hand-count">Cards: 3</div>
+                </div>
+                
+                <!-- Player Hand -->
+                <div class="cards-row" id="player-hand-cards">
+                    <!-- Cards will be dynamically generated -->
+                </div>
+            </section>
+            
+        </main>
+        
+        <!-- Sidebar: Admin & Logs -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-tabs">
+                <button class="tab-btn active" id="tab-log-btn">Real-time Log</button>
+                <button class="tab-btn" id="tab-admin-btn" style="display: none;">Admin Tools</button>
+                <button class="tab-btn" id="tab-multi-btn">Online PvP</button>
+            </div>
+            
+            <!-- Event Log Tab -->
+            <div class="tab-content active" id="tab-log">
+                <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 10px;">
+                    Traces game actions, AI evaluations, and rules logic.
+                </div>
+                <div class="log-container" id="log-container">
+                    <!-- Log entries loaded dynamically -->
+                </div>
+            </div>
+            
+            <!-- Admin Tools Tab -->
+            <div class="tab-content" id="tab-admin">
+                
+                <!-- Tweak HP -->
+                <div class="admin-group">
+                    <h4 class="admin-title">Modify Hit Points</h4>
+                    <div class="admin-row">
+                        <span class="admin-label">Player HP:</span>
+                        <input type="number" class="admin-input" id="admin-player-hp" value="20" min="0" max="999">
+                        <button class="btn btn-primary btn-sm" id="admin-set-player-hp">Set</button>
+                    </div>
+                    <div class="admin-row">
+                        <span class="admin-label">Rival HP:</span>
+                        <input type="number" class="admin-input" id="admin-opponent-hp" value="20" min="0" max="999">
+                        <button class="btn btn-primary btn-sm" id="admin-set-opponent-hp">Set</button>
+                    </div>
+                </div>
+                
+                <!-- Inject Card -->
+                <div class="admin-group">
+                    <h4 class="admin-title">Inject Card into Hand</h4>
+                    <div class="admin-row">
+                        <span class="admin-label">Target:</span>
+                        <select class="admin-select" id="admin-inject-target">
+                            <option value="player">Player Hand</option>
+                            <option value="opponent">Rival Hand</option>
+                        </select>
+                    </div>
+                    <div class="admin-row">
+                        <span class="admin-label">Rank:</span>
+                        <select class="admin-select" id="admin-inject-rank">
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                            <option value="4">4</option>
+                            <option value="5">5</option>
+                            <option value="6">6</option>
+                            <option value="7">7</option>
+                            <option value="8">8</option>
+                            <option value="9">9</option>
+                            <option value="10">10</option>
+                            <option value="J">Jack (J)</option>
+                            <option value="Q">Queen (Q)</option>
+                            <option value="K">King (K)</option>
+                            <option value="A">Ace (A - Wild)</option>
+                            <option value="Joker">Joker</option>
+                        </select>
+                    </div>
+                    <div class="admin-row">
+                        <span class="admin-label">Suit:</span>
+                        <select class="admin-select" id="admin-inject-suit">
+                            <option value="Hearts">Hearts (♥)</option>
+                            <option value="Diamonds">Diamonds (♦)</option>
+                            <option value="Clubs">Clubs (♣)</option>
+                            <option value="Spades">Spades (♠)</option>
+                            <option value="none">None (Joker Only)</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-warning" id="admin-inject-btn">Inject Card</button>
+                </div>
+                
+                <!-- Shuffled Deck Control -->
+                <div class="admin-group">
+                    <h4 class="admin-title">Shared Deck Control</h4>
+                    <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 5px;">
+                        Remaining cards in deck. Click "Force Next" to force it as the next card drawn.
+                    </div>
+                    <div class="deck-list-container" id="admin-deck-list">
+                        <!-- Shuffled deck list -->
+                    </div>
+                </div>
+                
+                <!-- Restart Control -->
+                <div class="admin-group">
+                    <h4 class="admin-title">Restart Scenario</h4>
+                    <div class="admin-row">
+                        <span class="admin-label">HP Pool:</span>
+                        <input type="number" class="admin-input" id="admin-start-hp" value="20" min="1" max="100">
+                    </div>
+                    <button class="btn btn-danger" id="admin-restart-btn">Restart Duel</button>
+                </div>
+                
+            </div>
+            
+            <!-- Online PvP Tab -->
+            <div class="tab-content" id="tab-multi">
+                <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 15px;">
+                    Play online async multiplayer synced via Firebase Firestore.
+                </div>
+                
+                <!-- Firebase Config Panel (Visible if not configured) -->
+                <div class="admin-group" id="firebase-config-panel">
+                    <h4 class="admin-title">1. Firebase Configuration</h4>
+                    <p style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 8px;">Paste your Firebase Web Config JSON below:</p>
+                    <textarea class="admin-input" id="firebase-config-text" style="width: 100%; height: 90px; font-family: monospace; font-size: 0.7rem; resize: vertical; background: rgba(0,0,0,0.3);" placeholder='{
+  "apiKey": "...",
+  "authDomain": "...",
+  "projectId": "...",
+  ...
+}'></textarea>
+                    <button class="btn btn-warning btn-sm" id="firebase-save-btn" style="width: 100%; margin-top: 8px;">Initialize Firebase</button>
+                </div>
+                
+                <div class="admin-group" id="firebase-lobby-panel" style="display:none;">
+                    <h4 class="admin-title" style="color:var(--gold);">2. Multiplayer Lobby</h4>
+                    
+                    <div style="margin-bottom: 12px;">
+                        <label style="display:block; font-size:0.75rem; margin-bottom:4px; color:var(--text-muted);">Your Display Name</label>
+                        <input type="text" class="admin-input" id="multi-player-name" value="Player" style="width: 100%;">
+                    </div>
+                    
+                    <div style="display: flex; gap: 8px; margin-bottom: 12px;">
+                        <button class="btn btn-primary" id="multi-create-btn" style="flex: 1; font-size: 0.8rem; padding: 6px;">Create Room</button>
+                        <button class="btn" id="multi-disconnect-btn" style="flex: 1; display: none; font-size: 0.8rem; padding: 6px; background:var(--neon-red); border-color:var(--neon-red);">Leave Room</button>
+                    </div>
+                    
+                    <div style="margin-bottom: 15px;" id="multi-join-container">
+                        <div style="display: flex; gap: 6px;">
+                            <input type="text" class="admin-input" id="multi-join-code" placeholder="Room Code" style="flex: 1; text-align: center; text-transform: uppercase;">
+                            <button class="btn btn-warning" id="multi-join-btn" style="font-size: 0.8rem; padding: 6px 12px;">Join</button>
+                        </div>
+                    </div>
+                    
+                    <div id="multi-status-panel" style="padding: 10px; background: rgba(255,255,255,0.03); border: 1px dashed var(--border); border-radius: 4px; display: none; font-size: 0.75rem;">
+                        <div style="margin-bottom: 5px;">Room: <strong id="multi-room-id" style="color:var(--gold);">------</strong></div>
+                        <div style="margin-bottom: 5px;">Role: <span id="multi-role" style="font-weight: bold; color:var(--neon-blue);">Challenger</span></div>
+                        <div>Status: <span id="multi-status" style="color: var(--green);">Waiting for opponent...</span></div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+        
+    </div>
+
+    <!-- Rules Modal -->
+    <div class="modal-overlay" id="rules-modal">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h3 class="modal-title">Barrage: Ultimate Rivalry Rules Guide</h3>
+                <button class="modal-close" id="rules-close-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <img src="Barrage_Rules Guide.png" alt="Barrage Rules Guide" class="rules-img">
+            </div>
+        </div>
+    </div>
+
+    <!-- Joker Choice Modal -->
+    <div class="modal-overlay" id="joker-modal" style="z-index: 2000;">
+        <div class="modal-container" style="max-width: 400px;">
+            <div class="modal-header">
+                <h3 class="modal-title" style="color:var(--gold);">★ Wild Joker Choice</h3>
+                <button class="modal-close" id="joker-close-btn">&times;</button>
+            </div>
+            <div class="modal-body" style="padding-top: 15px;">
+                <div class="joker-option-group" id="joker-discard-option-group" style="margin-bottom: 20px;">
+                    <h4 style="margin-bottom: 5px; color:var(--neon-blue);">Option 1: Discard Hand (Ultimate)</h4>
+                    <button class="btn btn-primary" id="joker-play-discard-btn" style="width: 100%;">Discard Opponent's Hand</button>
+                    <p style="font-size: 0.75rem; color:var(--text-muted); margin-top: 5px;">Force Rival to discard hand and draw 3 new cards.</p>
+                </div>
+                
+                <hr style="border: 0; border-top: 1px solid var(--border); margin: 20px 0;">
+                
+                <div class="joker-option-group">
+                    <h4 style="margin-bottom: 10px; color:var(--gold);">Option 2: Play as Wild Card</h4>
+                    
+                    <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                        <div style="flex: 1;">
+                            <label style="display:block; font-size:0.8rem; margin-bottom:5px; color:var(--text-muted);">Select Rank</label>
+                            <select id="joker-wild-rank" style="width: 100%; padding: 8px; background: rgba(0,0,0,0.4); border: 1px solid var(--border); border-radius: 4px; color: var(--text);">
+                                <option value="A">Ace (A)</option>
+                                <option value="K">King (K)</option>
+                                <option value="Q">Queen (Q)</option>
+                                <option value="J">Jack (J)</option>
+                                <option value="10">10</option>
+                                <option value="9">9</option>
+                                <option value="8">8</option>
+                                <option value="7">7</option>
+                                <option value="6">6</option>
+                                <option value="5">5</option>
+                                <option value="4">4</option>
+                                <option value="3">3</option>
+                                <option value="2">2</option>
+                            </select>
+                        </div>
+                        <div style="flex: 1;">
+                            <label style="display:block; font-size:0.8rem; margin-bottom:5px; color:var(--text-muted);">Select Suit</label>
+                            <select id="joker-wild-suit" style="width: 100%; padding: 8px; background: rgba(0,0,0,0.4); border: 1px solid var(--border); border-radius: 4px; color: var(--text);">
+                                <option value="H">Hearts (♥)</option>
+                                <option value="D">Diamonds (♦)</option>
+                                <option value="C">Clubs (♣)</option>
+                                <option value="S">Spades (♠)</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <button class="btn btn-warning" id="joker-play-wild-btn" style="width: 100%;">Confirm Wild Card Copy</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- Firebase Compat SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+    <!-- Core Game Scripts -->
+    <script src="game.js"></script>
+    
+    <!-- UI Controller Script -->
+    <script>
+        // Instantiate the Game
+        const game = new GameState();
+        let selectedCards = []; // Tracks selected Card Objects from Player Hand
+        
+        // UI Cache
+        const playerHpText = document.getElementById('player-hp-text');
+        const playerHpBar = document.getElementById('player-hp-bar');
+        const opponentHpText = document.getElementById('opponent-hp-text');
+        const opponentHpBar = document.getElementById('opponent-hp-bar');
+        
+        const playerHandCards = document.getElementById('player-hand-cards');
+        const opponentHandCards = document.getElementById('opponent-hand-cards');
+        
+        const playerHandCount = document.getElementById('player-hand-count');
+        const opponentHandCount = document.getElementById('opponent-hand-count');
+        
+        const deckCountText = document.getElementById('deck-count');
+        const discardCountText = document.getElementById('discard-count');
+        
+        const playerPlayedCards = document.getElementById('player-played-cards');
+        const opponentPlayedCards = document.getElementById('opponent-played-cards');
+        const playerActionDesc = document.getElementById('player-action-desc');
+        const opponentActionDesc = document.getElementById('opponent-action-desc');
+        
+        const phaseNameText = document.getElementById('phase-name');
+        const comboInfoText = document.getElementById('selected-combo-info');
+        
+        const playBtn = document.getElementById('play-btn');
+        const chargeBtn = document.getElementById('charge-btn');
+        const defendBtn = document.getElementById('defend-btn');
+        const tankBtn = document.getElementById('tank-btn');
+        const acceptDiscardBtn = document.getElementById('accept-discard-btn');
+        const deselectBtn = document.getElementById('deselect-btn');
+        
+        const logContainer = document.getElementById('log-container');
+        const adminDeckList = document.getElementById('admin-deck-list');
+        
+        const jokerModal = document.getElementById('joker-modal');
+        const jokerCloseBtn = document.getElementById('joker-close-btn');
+        const jokerPlayDiscardBtn = document.getElementById('joker-play-discard-btn');
+        const jokerPlayWildBtn = document.getElementById('joker-play-wild-btn');
+        const jokerDiscardOptionGroup = document.getElementById('joker-discard-option-group');
+        
+        let jokerContext = null;
+        let jokerDefenseType = null;
+        
+        const rulesModal = document.getElementById('rules-modal');
+        const rulesBtn = document.getElementById('rules-btn');
+        const rulesCloseBtn = document.getElementById('rules-close-btn');
+        
+        const adminToggleBtn = document.getElementById('admin-toggle-btn');
+        const sidebar = document.getElementById('sidebar');
+        const gameArea = document.getElementById('game-area');
+        
+        const toastContainer = document.getElementById('toast-container');
+        
+        // Shake screen helper
+        window.triggerShake = function(target) {
+            const panel = target === 'player' ? document.getElementById('player-panel') : document.getElementById('opponent-panel');
+            panel.classList.add('shake');
+            setTimeout(() => panel.classList.remove('shake'), 500);
+        };
+        
+        // Toast helper
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type} show`;
+            toast.innerText = message;
+            toastContainer.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+        
+        // State updates binder
+        game.onStateChange = function() {
+            renderUI();
+            
+            if (window.multiplayerMode && roomRef && !syncInProgress) {
+                roomRef.update({
+                    gameState: JSON.stringify(game.serialize()),
+                    lastMoveTime: firebase.firestore.FieldValue.serverTimestamp()
+                }).catch(err => {
+                    console.error('Error syncing game state: ', err);
+                });
+            }
+        };
+        
+        // Tab functionality
+        const tabLogBtn = document.getElementById('tab-log-btn');
+        const tabAdminBtn = document.getElementById('tab-admin-btn');
+        const tabMultiBtn = document.getElementById('tab-multi-btn');
+        const tabLog = document.getElementById('tab-log');
+        const tabAdmin = document.getElementById('tab-admin');
+        const tabMulti = document.getElementById('tab-multi');
+        
+        tabLogBtn.addEventListener('click', () => {
+            tabLogBtn.classList.add('active');
+            tabAdminBtn.classList.remove('active');
+            tabMultiBtn.classList.remove('active');
+            tabLog.classList.add('active');
+            tabAdmin.classList.remove('active');
+            tabMulti.classList.remove('active');
+        });
+        
+        tabAdminBtn.addEventListener('click', () => {
+            tabAdminBtn.classList.add('active');
+            tabLogBtn.classList.remove('active');
+            tabMultiBtn.classList.remove('active');
+            tabAdmin.classList.add('active');
+            tabLog.classList.remove('active');
+            tabMulti.classList.remove('active');
+        });
+        
+        tabMultiBtn.addEventListener('click', () => {
+            tabMultiBtn.classList.add('active');
+            tabLogBtn.classList.remove('active');
+            tabAdminBtn.classList.remove('active');
+            tabMulti.classList.add('active');
+            tabLog.classList.remove('active');
+            tabAdmin.classList.remove('active');
+        });
+        
+        // Sidebar Toggle
+        adminToggleBtn.addEventListener('click', () => {
+            sidebar.classList.toggle('collapsed');
+            gameArea.classList.toggle('full-width');
+        });
+        
+        // Rules Modal Toggle
+        rulesBtn.addEventListener('click', () => rulesModal.classList.add('show'));
+        rulesCloseBtn.addEventListener('click', () => rulesModal.classList.remove('show'));
+        rulesModal.addEventListener('click', (e) => {
+            if (e.target === rulesModal) rulesModal.classList.remove('show');
+        });
+        
+        // Deselect handler
+        deselectBtn.addEventListener('click', () => {
+            selectedCards = [];
+            renderUI();
+        });
+        
+        // Render UI Elements based on GameState
+        function renderUI() {
+            // HP Values
+            playerHpText.innerText = `${game.playerHP} HP`;
+            playerHpBar.style.width = `${Math.min(100, (game.playerHP / 20) * 100)}%`;
+            opponentHpText.innerText = `${game.opponentHP} HP`;
+            opponentHpBar.style.width = `${Math.min(100, (game.opponentHP / 20) * 100)}%`;
+            
+            // Hand Counts
+            playerHandCount.innerText = `Cards: ${game.playerHand.length}`;
+            opponentHandCount.innerText = `Cards: ${game.opponentHand.length}`;
+            
+            // Deck / Discard counts
+            deckCountText.innerText = game.deck.length;
+            discardCountText.innerText = game.discardPile.length;
+            
+            // Active Phase Text
+            phaseNameText.innerText = game.currentPhase.replace('_', ' ');
+            
+            // Highlight active side vs status
+            const vsText = document.getElementById('vs-text');
+            if (game.currentPhase === 'PLAYER_ACTION') {
+                vsText.style.color = 'var(--neon-blue)';
+            } else if (game.currentPhase === 'OPPONENT_ACTION') {
+                vsText.style.color = 'var(--neon-red)';
+            } else {
+                vsText.style.color = 'var(--text-muted)';
+            }
+            
+            // Render Player Hand
+            playerHandCards.innerHTML = '';
+            game.playerHand.forEach((card, idx) => {
+                if (window.multiplayerMode && window.localPlayerRole === 'player2') {
+                    // For Player 2, Player 1's hand is face-down card-backs
+                    const back = document.createElement('div');
+                    back.className = 'card-back';
+                    if (game.pendingKingDiscard === 'player') {
+                        back.classList.add('interactive-target');
+                        back.title = "Click to discard this card with King's ability";
+                        back.addEventListener('click', () => {
+                            const res = game.opponentSelectKingDiscard(idx);
+                            if (res.success) {
+                                showToast("Discarded Player's card!", "success");
+                                renderUI();
+                            }
+                        });
+                    }
+                    playerHandCards.appendChild(back);
+                } else {
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'card-wrapper';
+                    if (selectedCards.some(sc => sc.id === card.id)) {
+                        wrapper.classList.add('selected');
+                    }
+                    
+                    const cardEl = createCardElement(card);
+                    wrapper.appendChild(cardEl);
+                    
+                    // Card click event
+                    wrapper.addEventListener('click', () => {
+                        toggleCardSelection(card);
+                    });
+                    
+                    playerHandCards.appendChild(wrapper);
+                }
+            });
+            
+            // Render Opponent Hand (Face down for P1, revealed for P2)
+            opponentHandCards.innerHTML = '';
+            game.opponentHand.forEach((card, idx) => {
+                if (window.multiplayerMode && window.localPlayerRole === 'player2') {
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'card-wrapper';
+                    if (selectedCards.some(sc => sc.id === card.id)) {
+                        wrapper.classList.add('selected');
+                    }
+                    
+                    const cardEl = createCardElement(card);
+                    wrapper.appendChild(cardEl);
+                    
+                    // Card click event
+                    wrapper.addEventListener('click', () => {
+                        toggleCardSelection(card);
+                    });
+                    
+                    opponentHandCards.appendChild(wrapper);
+                } else {
+                    const back = document.createElement('div');
+                    back.className = 'card-back';
+                    if (game.pendingKingDiscard === 'opponent') {
+                        back.classList.add('interactive-target');
+                        back.title = "Click to discard this card with King's ability";
+                        back.addEventListener('click', () => {
+                            const res = game.playerSelectKingDiscard(idx);
+                            if (res.success) {
+                                showToast("Discarded Rival's card!", "success");
+                                renderUI();
+                            }
+                        });
+                    }
+                    opponentHandCards.appendChild(back);
+                }
+            });
+            
+            // Render Played Battlefield Cards
+            renderBattlefield();
+            
+            // Render Event Logs
+            renderLogs();
+            
+            // Render Admin Deck List
+            renderAdminDeck();
+            
+            // Sync Admin HP Controls inputs
+            document.getElementById('admin-player-hp').value = game.playerHP;
+            document.getElementById('admin-opponent-hp').value = game.opponentHP;
+            
+            // Context Action Buttons config
+            configureControls();
+            
+            // Show Phase Banner
+            triggerPhaseAlert();
+        }
+        
+        // Create HTML Card Element
+        function createCardElement(card) {
+            const cardEl = document.createElement('div');
+            cardEl.className = 'card';
+            
+            const isRed = ['Hearts', 'Diamonds'].includes(card.suit);
+            const colorClass = isRed ? 'card-red' : 'card-white';
+            
+            // Ultimate Rank Styling class
+            if (card.rank === 'A') cardEl.classList.add('ace-card');
+            else if (card.rank === 'K') cardEl.classList.add('king-card');
+            else if (card.rank === 'Q') cardEl.classList.add('queen-card');
+            else if (card.rank === 'J') cardEl.classList.add('jack-card');
+            else if (card.isJoker) cardEl.classList.add('joker-card');
+            
+            if (card.isJoker) {
+                cardEl.innerHTML = `
+                    <div class="card-corner top-left">
+                        <span class="card-rank card-red">★</span>
+                    </div>
+                    <div class="card-center card-red" style="font-size: 1.6rem; font-weight:900;">JOKER</div>
+                    <div class="card-corner bottom-right">
+                        <span class="card-rank card-red">★</span>
+                    </div>
+                `;
+            } else {
+                const suitSymbol = SUITS[card.suit].symbol;
+                cardEl.innerHTML = `
+                    <div class="card-corner top-left ${colorClass}">
+                        <span class="card-rank">${card.rank}</span>
+                        <span class="card-suit-mini">${suitSymbol}</span>
+                    </div>
+                    <div class="card-center ${colorClass}">${suitSymbol}</div>
+                    <div class="card-corner bottom-right ${colorClass}">
+                        <span class="card-rank">${card.rank}</span>
+                        <span class="card-suit-mini">${suitSymbol}</span>
+                    </div>
+                `;
+            }
+            
+            return cardEl;
+        }
+        
+        // Card click selection logic
+        function toggleCardSelection(card) {
+            if (window.multiplayerMode && !checkIsMyTurn()) {
+                showToast("It is not your turn!", "warning");
+                return;
+            }
+            const idx = selectedCards.findIndex(sc => sc.id === card.id);
+            if (idx > -1) {
+                selectedCards.splice(idx, 1);
+            } else {
+                selectedCards.push(card);
+            }
+            renderUI();
+        }
+        
+        // Render current action played on battlefield
+        function renderBattlefield() {
+            playerPlayedCards.innerHTML = '';
+            opponentPlayedCards.innerHTML = '';
+            playerActionDesc.style.display = 'none';
+            opponentActionDesc.style.display = 'none';
+            
+            if (game.activeAttack) {
+                const attack = game.activeAttack;
+                const side = attack.attacker === 'player' ? playerPlayedCards : opponentPlayedCards;
+                const desc = attack.attacker === 'player' ? playerActionDesc : opponentActionDesc;
+                
+                // Show attack cards
+                attack.cards.forEach(c => {
+                    side.appendChild(createCardElement(c));
+                });
+                
+                // Show Jack modifiers
+                if (attack.jackCards && attack.jackCards.length > 0) {
+                    attack.jackCards.forEach(c => {
+                        const jackEl = createCardElement(c);
+                        jackEl.classList.add('flash-recoil'); // special highlight
+                        side.appendChild(jackEl);
+                    });
+                }
+                
+                // Description label
+                desc.style.display = 'block';
+                let descText = `${attack.type} (${attack.damage} Dmg)`;
+                if (attack.unParryable && attack.unBlockable) descText += ' [UN-PARRYABLE & UN-BLOCKABLE]';
+                else if (attack.unParryable) descText += ' [UN-PARRYABLE]';
+                else if (attack.unBlockable) descText += ' [UN-BLOCKABLE]';
+                desc.innerText = descText;
+                
+                // Show defense side placeholder
+                const defSide = attack.attacker === 'player' ? opponentPlayedCards : playerPlayedCards;
+                defSide.innerHTML = '<div class="card-placeholder">Defending...</div>';
+            } 
+            else if (game.lastBattle) {
+                // Render last battle resolution!
+                const attack = game.lastBattle.attack;
+                const defense = game.lastBattle.defense;
+                
+                // Render Attack Side
+                const atkSide = attack.attacker === 'player' ? playerPlayedCards : opponentPlayedCards;
+                const atkDesc = attack.attacker === 'player' ? playerActionDesc : opponentActionDesc;
+                
+                if (attack.cards && attack.cards.length > 0) {
+                    attack.cards.forEach(c => {
+                        atkSide.appendChild(createCardElement(c));
+                    });
+                }
+                if (attack.jackCards && attack.jackCards.length > 0) {
+                    attack.jackCards.forEach(c => {
+                        const jackEl = createCardElement(c);
+                        jackEl.classList.add('flash-recoil');
+                        atkSide.appendChild(jackEl);
+                    });
+                }
+                atkDesc.style.display = 'block';
+                if (attack.type === 'Charge') {
+                    atkDesc.innerText = attack.description;
+                } else {
+                    atkDesc.innerText = `Attack: ${attack.type} (${attack.damage} Dmg)`;
+                }
+                
+                // Render Defense Side
+                const defSide = attack.attacker === 'player' ? opponentPlayedCards : playerPlayedCards;
+                const defDesc = attack.attacker === 'player' ? opponentActionDesc : playerActionDesc;
+                
+                if (defense && defense.cards && defense.cards.length > 0) {
+                    defense.cards.forEach(c => {
+                        defSide.appendChild(createCardElement(c));
+                    });
+                } else {
+                    defSide.innerHTML = `<div class="card-placeholder">${defense ? defense.type : 'Tanked'}</div>`;
+                }
+                
+                defDesc.style.display = 'block';
+                if (defense) {
+                    if (defense.type === 'Tank') {
+                        defDesc.innerText = `Tanked (Took ${attack.damage} Dmg)`;
+                    } else if (defense.type === 'Ace') {
+                        defDesc.innerText = `Ace Blocked (0 Dmg)`;
+                    } else if (defense.type === 'Block') {
+                        const net = Math.max(0, attack.damage - defense.value);
+                        defDesc.innerText = `Blocked ${defense.value} (Took ${net} Dmg)`;
+                    } else if (defense.type === 'Parry') {
+                        const recoil = defense.value - attack.damage;
+                        defDesc.innerText = `Parried ${defense.value} (Recoil ${recoil} Dmg)`;
+                    } else {
+                        defDesc.innerText = defense.type;
+                    }
+                }
+            }
+            else {
+                playerPlayedCards.innerHTML = '<div class="card-placeholder">Idle</div>';
+                opponentPlayedCards.innerHTML = '<div class="card-placeholder">Idle</div>';
+            }
+        }
+        
+        // Render Event Logs
+        function renderLogs() {
+            logContainer.innerHTML = '';
+            game.logs.forEach(entry => {
+                const logEl = document.createElement('div');
+                logEl.className = 'log-entry';
+                
+                const timeEl = document.createElement('span');
+                timeEl.className = 'timestamp';
+                timeEl.innerText = `[${entry.timestamp}]`;
+                
+                const msgEl = document.createElement('span');
+                msgEl.className = `log-${entry.level}`;
+                msgEl.innerText = entry.message;
+                
+                logEl.appendChild(timeEl);
+                logEl.appendChild(msgEl);
+                logContainer.appendChild(logEl);
+            });
+        }
+        
+        // Render Admin Deck
+        function renderAdminDeck() {
+            adminDeckList.innerHTML = '';
+            game.deck.forEach((card, idx) => {
+                const item = document.createElement('div');
+                item.className = 'deck-card-item';
+                
+                const rankText = game.getCardText(card);
+                item.innerHTML = `
+                    <span>#${game.deck.length - idx}: ${rankText}</span>
+                    <button class="btn btn-xs" style="padding: 1px 6px; font-size: 0.65rem;" onclick="forceNextDeckCard('${card.id}')">Force Next</button>
+                `;
+                adminDeckList.appendChild(item);
+            });
+        }
+        
+        // Helper window function for admin deck forcing
+        window.forceNextDeckCard = function(cardId) {
+            const success = game.debugForceNextDraw(cardId);
+            if (success) {
+                showToast('Card scheduled for next draw!', 'success');
+            } else {
+                showToast('Failed scheduling card.', 'error');
+            }
+        };
+        
+        // Phase Banner triggers
+        let lastPhase = '';
+        function triggerPhaseAlert() {
+            if (game.currentPhase === lastPhase) return;
+            lastPhase = game.currentPhase;
+            
+            const alert = document.getElementById('phase-alert');
+            const title = document.getElementById('phase-alert-title');
+            const text = document.getElementById('phase-alert-text');
+            
+            if (game.currentPhase === 'PLAYER_ACTION') {
+                title.innerText = 'YOUR ACTION PHASE';
+                title.style.color = 'var(--neon-blue)';
+                alert.style.borderColor = 'var(--neon-blue)';
+                text.innerText = 'Choose a Strike, Combo, ultimate, or Charge.';
+            } else if (game.currentPhase === 'OPPONENT_DEFENSE') {
+                title.innerText = 'RIVAL DEFENDING';
+                title.style.color = 'var(--neon-red)';
+                alert.style.borderColor = 'var(--neon-red)';
+                text.innerText = 'Rival AI is processing defenses...';
+            } else if (game.currentPhase === 'OPPONENT_ACTION') {
+                title.innerText = 'RIVAL ACTION PHASE';
+                title.style.color = 'var(--neon-red)';
+                alert.style.borderColor = 'var(--neon-red)';
+                text.innerText = 'Rival AI is formulating its attack...';
+            } else if (game.currentPhase === 'PLAYER_DEFENSE') {
+                title.innerText = 'DEFENSE PHASE';
+                title.style.color = 'var(--neon-blue)';
+                alert.style.borderColor = 'var(--neon-blue)';
+                text.innerText = `Incoming: ${game.activeAttack.description}. Block, Parry, Ace, or Tank.`;
+            } else if (game.currentPhase === 'GAME_OVER') {
+                title.innerText = 'DUEL ENDED';
+                title.style.color = 'var(--gold)';
+                alert.style.borderColor = 'var(--gold)';
+                text.innerText = game.winner === 'Player' ? 'Congratulations, you won!' : (game.winner === 'Rival' ? 'Defeat. Rival AI wins.' : 'The duel ended in a tie!');
+            }
+            
+            alert.classList.add('show');
+            setTimeout(() => {
+                alert.classList.remove('show');
+            }, 2500);
+        }
+        
+        function checkIsMyTurn() {
+            if (!window.multiplayerMode) return true;
+            const isP1Turn = (game.currentPhase === 'PLAYER_ACTION' || game.currentPhase === 'PLAYER_DEFENSE');
+            if (window.localPlayerRole === 'player1') return isP1Turn;
+            if (window.localPlayerRole === 'player2') return !isP1Turn;
+            return false;
+        }
+        
+        // Configure Action buttons state matching game state rules
+        function configureControls() {
+            // Hide everything by default, then selectively show based on phase
+            playBtn.style.display = 'inline-block';
+            chargeBtn.style.display = 'inline-block';
+            defendBtn.style.display = 'none';
+            tankBtn.style.display = 'none';
+            acceptDiscardBtn.style.display = 'none';
+            
+            playBtn.disabled = true;
+            chargeBtn.disabled = true;
+            
+            const myTurn = checkIsMyTurn();
+            if (window.multiplayerMode && !myTurn) {
+                deselectBtn.disabled = true;
+                comboInfoText.innerHTML = `<span style="color:var(--gold)">Waiting for opponent to make a move...</span>`;
+                return;
+            }
+            
+            // Separate Jacks and Base Cards from player selection
+            const isP1 = (!window.multiplayerMode || window.localPlayerRole === 'player1');
+            const jacks = selectedCards.filter(c => c.rank === 'J');
+            const baseCards = selectedCards.filter(c => c.rank !== 'J');
+            
+            const isActionPhase = (game.currentPhase === 'PLAYER_ACTION' && isP1) || (game.currentPhase === 'OPPONENT_ACTION' && !isP1);
+            const isDefensePhase = (game.currentPhase === 'PLAYER_DEFENSE' && isP1) || (game.currentPhase === 'OPPONENT_DEFENSE' && !isP1);
+            
+            if (isActionPhase) {
+                if (game.pendingKingDiscard === (isP1 ? 'opponent' : 'player')) {
+                    playBtn.disabled = true;
+                    chargeBtn.disabled = true;
+                    deselectBtn.disabled = true;
+                    comboInfoText.innerHTML = `<span style="color:var(--gold)">King Ability:</span> Select a card from opponent's hand to discard.`;
+                    return;
+                }
+                
+                deselectBtn.disabled = false;
+                chargeBtn.disabled = false;
+                chargeBtn.innerText = 'Charge (Draw 1)';
+                
+                // Check if Joker is selected
+                const hasJoker = selectedCards.some(c => c.isJoker);
+                if (hasJoker) {
+                    playBtn.disabled = false;
+                    comboInfoText.innerHTML = `<span style="color:var(--gold)">Wild Joker Selected:</span> Click Play Selected to choose its ultimate action or copy identity.`;
+                    return;
+                }
+                
+                // Evaluate selected cards
+                if (selectedCards.length > 0) {
+                    const ev = evaluateCards(baseCards);
+                    if (ev.valid) {
+                        // Queens and Jokers cannot be played with modifier Jacks
+                        if (['Joker', 'Queen Heal', 'Double Queen Heal'].includes(ev.type)) {
+                            if (jacks.length === 0) {
+                                playBtn.disabled = false;
+                                comboInfoText.innerHTML = `<span style="color:var(--green)">Valid Move:</span> ${ev.description}`;
+                            } else {
+                                comboInfoText.innerHTML = `<span style="color:var(--neon-red)">Error:</span> Jacks cannot modify Queen or Joker actions.`;
+                            }
+                        } else {
+                            // Standard attack (Strike, Combo, King)
+                            if (jacks.length <= 2) {
+                                playBtn.disabled = false;
+                                let comboLabel = `<span style="color:var(--neon-blue)">Valid Attack:</span> ${ev.description}`;
+                                if (jacks.length === 1) comboLabel += ' + Un-Parryable Jack';
+                                if (jacks.length === 2) comboLabel += ' + Un-Parryable, Un-Blockable, Un-Dodgeable, & Un-Sidestepable';
+                                comboInfoText.innerHTML = comboLabel;
+                            } else {
+                                comboInfoText.innerHTML = `<span style="color:var(--neon-red)">Error:</span> Max 2 Jacks can accompany an attack.`;
+                            }
+                        }
+                    } else {
+                        comboInfoText.innerHTML = `<span style="color:var(--neon-red)">Invalid:</span> ${ev.reason}`;
+                    }
+                } else {
+                    comboInfoText.innerHTML = 'Select cards in hand to plan your attack.';
+                }
+            }
+            else if (isDefensePhase) {
+                playBtn.style.display = 'none';
+                chargeBtn.style.display = 'none';
+                defendBtn.style.display = 'inline-block';
+                deselectBtn.style.display = 'inline-block';
+                
+                const attack = game.activeAttack;
+                if (!attack) return;
+                
+                // Check if Joker is selected
+                const hasJoker = selectedCards.some(c => c.isJoker);
+                if (hasJoker) {
+                    defendBtn.disabled = false;
+                    comboInfoText.innerHTML = `<span style="color:var(--gold)">Wild Joker Selected:</span> Click Defend to configure its wild defensive identity.`;
+                    defendBtn.dataset.defType = 'JokerWild';
+                    return;
+                }
+                
+                // Show Accept Discard only if King Attack and discard is not resolved yet
+                if (attack.type === 'King Attack' && !game.kingDiscardResolved) {
+                    acceptDiscardBtn.style.display = 'inline-block';
+                    tankBtn.style.display = 'none'; // Must deal with King effect first
+                    
+                    defendBtn.disabled = true;
+                    
+                    if (selectedCards.length > 0) {
+                        if (selectedCards.length === 1 && selectedCards[0].rank === 'A') {
+                            if (!attack.unSidestepable) {
+                                defendBtn.disabled = false;
+                                comboInfoText.innerHTML = `<span style="color:var(--gold)">Sidestep Ready:</span> Play Ace to completely avoid the King Attack (no discard).`;
+                                defendBtn.dataset.defType = 'Ace';
+                            } else {
+                                comboInfoText.innerHTML = `<span style="color:var(--neon-red)">Defense Error:</span> King attack is UN-SIDESTEPABLE. You must accept discard.`;
+                            }
+                        } else {
+                            comboInfoText.innerHTML = `<span style="color:var(--neon-red)">Defense Error:</span> Only Ace Sidestep can block King attack before discard.`;
+                        }
+                    } else {
+                        comboInfoText.innerHTML = `Incoming King Attack! Play Ace to Sidestep, or click Accept Discard.`;
+                    }
+                } else {
+                    // Regular defense phase (or King Attack after discard)
+                    acceptDiscardBtn.style.display = 'none';
+                    tankBtn.style.display = 'inline-block';
+                    
+                    defendBtn.disabled = true;
+                    
+                    if (selectedCards.length > 0) {
+                        // Check for Quick Heal (Queen)
+                        if (selectedCards.length === 1 && selectedCards[0].rank === 'Q') {
+                            defendBtn.disabled = false;
+                            comboInfoText.innerHTML = `<span style="color:var(--green)">Quick Heal Ready:</span> Play Queen to instantly heal 3 HP.`;
+                            defendBtn.dataset.defType = 'QuickHeal';
+                            return;
+                        }
+                        
+                        // Check for Dodge (Jack)
+                        if (selectedCards.length === 1 && selectedCards[0].rank === 'J') {
+                            if (!attack.unDodgeable) {
+                                defendBtn.disabled = false;
+                                comboInfoText.innerHTML = `<span style="color:var(--neon-blue)">Dodge Ready:</span> Play Jack to block half damage (take $\\lceil\\text{dmg}/2\\rceil$ HP).`;
+                                defendBtn.dataset.defType = 'Dodge';
+                            } else {
+                                comboInfoText.innerHTML = `<span style="color:var(--neon-red)">Defense Error:</span> Attack is UN-DODGEABLE. You cannot play a Jack Dodge.`;
+                            }
+                            return;
+                        }
+                        
+                        // Check for Ace Sidestep
+                        if (selectedCards.length === 1 && selectedCards[0].rank === 'A') {
+                            if (!attack.unSidestepable) {
+                                defendBtn.disabled = false;
+                                comboInfoText.innerHTML = `<span style="color:var(--gold)">Sidestep Ready:</span> Play Ace to completely avoid the incoming attack.`;
+                                defendBtn.dataset.defType = 'Ace';
+                            } else {
+                                comboInfoText.innerHTML = `<span style="color:var(--neon-red)">Defense Error:</span> Attack is UN-SIDESTEPABLE. You cannot play Ace Sidestep.`;
+                            }
+                            return;
+                        }
+                        
+                        // Check if all selected cards are number cards (2-10)
+                        const allAreNumbers = selectedCards.every(c => c.value >= 2 && c.value <= 10);
+                        
+                        // Check for Parry (requires structural match, higher value, and not unparryable)
+                        let isValidParry = false;
+                        let parryDesc = "";
+                        let parryRecoil = 0;
+                        
+                        if (!attack.unParryable) {
+                            const ev = evaluateCards(selectedCards);
+                            if (ev.valid) {
+                                let structuralMatch = false;
+                                if (attack.type === 'Strike' && ev.type === 'Strike') structuralMatch = true;
+                                else if (attack.type === ev.type) structuralMatch = true;
+                                
+                                if (structuralMatch && ev.damage > attack.damage) {
+                                    isValidParry = true;
+                                    parryDesc = ev.description;
+                                    parryRecoil = ev.damage - attack.damage;
+                                }
+                            }
+                        }
+                        
+                        if (isValidParry) {
+                            defendBtn.disabled = false;
+                            comboInfoText.innerHTML = `<span style="color:var(--green)">Parry Ready:</span> Parry with ${parryDesc} (Recoil Dmg: ${parryRecoil})`;
+                            defendBtn.dataset.defType = 'Parry';
+                        } 
+                        // Otherwise, fall back to Block
+                        else if (!attack.unBlockable) {
+                            if (allAreNumbers) {
+                                const blockSum = selectedCards.reduce((sum, c) => sum + c.value, 0);
+                                defendBtn.disabled = false;
+                                comboInfoText.innerHTML = `<span style="color:var(--neon-blue)">Block Ready:</span> Subtract ${blockSum} block from ${attack.damage} damage. (Net: ${Math.max(0, attack.damage - blockSum)} Dmg)`;
+                                defendBtn.dataset.defType = 'Block';
+                            } else {
+                                comboInfoText.innerHTML = `<span style="color:var(--neon-red)">Defense Error:</span> Standard blocks only allow number cards (2-10).`;
+                            }
+                        } else {
+                            comboInfoText.innerHTML = `<span style="color:var(--neon-red)">Defense Error:</span> Attack is UN-BLOCKABLE! Standard blocking is not allowed.`;
+                        }
+                    } else {
+                        let incomingInfo = `Incoming attack deals ${attack.damage} damage.`;
+                        if (attack.unParryable && attack.unBlockable) incomingInfo += ' (Un-Parryable, Un-Blockable, Un-Dodgeable, & Un-Sidestepable)';
+                        else if (attack.unParryable) incomingInfo += ' (Un-Parryable)';
+                        else if (attack.unBlockable) incomingInfo += ' (Un-Blockable)';
+                        comboInfoText.innerText = incomingInfo;
+                    }
+                }
+            } else {
+                // Opponent defense / action
+                playBtn.disabled = true;
+                chargeBtn.disabled = true;
+                comboInfoText.innerText = 'Opponent is processing their turn. Please wait...';
+            }
+        }
+        
+        // Execute Action trigger from action buttons
+        function openJokerModal() {
+            jokerModal.classList.add('show');
+            if (jokerContext === 'attack' && selectedCards.length === 1) {
+                jokerDiscardOptionGroup.style.display = 'block';
+            } else {
+                jokerDiscardOptionGroup.style.display = 'none';
+            }
+        }
+        
+        function closeJokerModal() {
+            jokerModal.classList.remove('show');
+        }
+        
+        jokerCloseBtn.addEventListener('click', closeJokerModal);
+        
+        jokerPlayDiscardBtn.addEventListener('click', () => {
+            closeJokerModal();
+            const isP1 = (!window.multiplayerMode || window.localPlayerRole === 'player1');
+            const res = isP1 ? game.playerPlayAttack(selectedCards, []) : game.opponentPlayAttack(selectedCards, []);
+            if (res.success) {
+                selectedCards = [];
+                renderUI();
+            } else {
+                showToast(res.error, 'error');
+            }
+        });
+        
+        jokerPlayWildBtn.addEventListener('click', () => {
+            const rank = document.getElementById('joker-wild-rank').value;
+            const suit = document.getElementById('joker-wild-suit').value;
+            
+            closeJokerModal();
+            
+            // Apply wild card values temporarily to the Joker in selectedCards
+            const jokerCard = selectedCards.find(c => c.isJoker);
+            if (jokerCard) {
+                jokerCard.rank = rank;
+                jokerCard.suit = suit;
+                let val = parseInt(rank);
+                if (isNaN(val)) {
+                    if (rank === 'J') val = 11;
+                    else if (rank === 'Q') val = 12;
+                    else if (rank === 'K') val = 13;
+                    else if (rank === 'A') val = 14;
+                }
+                jokerCard.value = val;
+            }
+            
+            const isP1 = (!window.multiplayerMode || window.localPlayerRole === 'player1');
+            
+            if (jokerContext === 'attack') {
+                const jacks = selectedCards.filter(c => c.rank === 'J');
+                const baseCards = selectedCards.filter(c => c.rank !== 'J');
+                const res = isP1 ? game.playerPlayAttack(baseCards, jacks) : game.opponentPlayAttack(baseCards, jacks);
+                if (res.success) {
+                    selectedCards = [];
+                    renderUI();
+                } else {
+                    showToast(res.error, 'error');
+                }
+            } else if (jokerContext === 'defend') {
+                let defType = jokerDefenseType;
+                if (rank === 'A') defType = 'Ace';
+                else if (rank === 'J') defType = 'Dodge';
+                else if (rank === 'Q') defType = 'QuickHeal';
+                else {
+                    // Recheck for Parry vs Block
+                    const attack = game.activeAttack;
+                    let isValidParry = false;
+                    if (!attack.unParryable) {
+                        const ev = evaluateCards(selectedCards);
+                        if (ev.valid) {
+                            let structuralMatch = false;
+                            if (attack.type === 'Strike' && ev.type === 'Strike') structuralMatch = true;
+                            else if (attack.type === ev.type) structuralMatch = true;
+                            if (structuralMatch && ev.damage > attack.damage) {
+                                isValidParry = true;
+                            }
+                        }
+                    }
+                    defType = isValidParry ? 'Parry' : 'Block';
+                }
+                
+                const res = isP1 ? game.playerPlayDefense(defType, selectedCards) : game.opponentPlayDefense(defType, selectedCards);
+                if (res.success) {
+                    selectedCards = [];
+                    renderUI();
+                } else {
+                    showToast(res.error, 'error');
+                }
+            }
+        });
+        
+        playBtn.addEventListener('click', () => {
+            const isP1 = (!window.multiplayerMode || window.localPlayerRole === 'player1');
+            if (isP1) {
+                if (game.currentPhase !== 'PLAYER_ACTION') return;
+            } else {
+                if (game.currentPhase !== 'OPPONENT_ACTION') return;
+            }
+            
+            const hasJoker = selectedCards.some(c => c.isJoker);
+            if (hasJoker) {
+                jokerContext = 'attack';
+                jokerDefenseType = null;
+                openJokerModal();
+                return;
+            }
+            
+            const jacks = selectedCards.filter(c => c.rank === 'J');
+            const baseCards = selectedCards.filter(c => c.rank !== 'J');
+            
+            const res = isP1 ? game.playerPlayAttack(baseCards, jacks) : game.opponentPlayAttack(baseCards, jacks);
+            if (res.success) {
+                selectedCards = [];
+                renderUI();
+            } else {
+                showToast(res.error, 'error');
+            }
+        });
+        
+        chargeBtn.addEventListener('click', () => {
+            const isP1 = (!window.multiplayerMode || window.localPlayerRole === 'player1');
+            if (isP1) {
+                if (game.currentPhase !== 'PLAYER_ACTION') return;
+            } else {
+                if (game.currentPhase !== 'OPPONENT_ACTION') return;
+            }
+            
+            const res = isP1 ? game.playerCharge() : game.opponentCharge();
+            if (res.success) {
+                selectedCards = [];
+                renderUI();
+            } else {
+                showToast(res.error, 'error');
+            }
+        });
+        
+        defendBtn.addEventListener('click', () => {
+            const isP1 = (!window.multiplayerMode || window.localPlayerRole === 'player1');
+            if (isP1) {
+                if (game.currentPhase !== 'PLAYER_DEFENSE') return;
+            } else {
+                if (game.currentPhase !== 'OPPONENT_DEFENSE') return;
+            }
+            const defType = defendBtn.dataset.defType;
+            
+            const hasJoker = selectedCards.some(c => c.isJoker);
+            if (hasJoker) {
+                jokerContext = 'defend';
+                jokerDefenseType = defType;
+                openJokerModal();
+                return;
+            }
+            
+            const res = isP1 ? game.playerPlayDefense(defType, selectedCards) : game.opponentPlayDefense(defType, selectedCards);
+            if (res.success) {
+                selectedCards = [];
+                renderUI();
+            } else {
+                showToast(res.error, 'error');
+            }
+        });
+        
+        tankBtn.addEventListener('click', () => {
+            const isP1 = (!window.multiplayerMode || window.localPlayerRole === 'player1');
+            if (isP1) {
+                if (game.currentPhase !== 'PLAYER_DEFENSE') return;
+            } else {
+                if (game.currentPhase !== 'OPPONENT_DEFENSE') return;
+            }
+            
+            const res = isP1 ? game.playerPlayDefense('Tank', []) : game.opponentPlayDefense('Tank', []);
+            if (res.success) {
+                selectedCards = [];
+                renderUI();
+            } else {
+                showToast(res.error, 'error');
+            }
+        });
+        
+        acceptDiscardBtn.addEventListener('click', () => {
+            const isP1 = (!window.multiplayerMode || window.localPlayerRole === 'player1');
+            if (isP1) {
+                if (game.currentPhase !== 'PLAYER_DEFENSE') return;
+            } else {
+                if (game.currentPhase !== 'OPPONENT_DEFENSE') return;
+            }
+            
+            const res = isP1 ? game.playerAcceptKingDiscard() : game.opponentAcceptKingDiscard();
+            if (res.success) {
+                selectedCards = [];
+                renderUI();
+            } else {
+                showToast(res.error, 'error');
+            }
+        });
+        
+        // ----------------------------------------------------
+        // ADMIN / DEBUG CONTROLS ACTION HANDLERS
+        // ----------------------------------------------------
+        
+        document.getElementById('admin-set-player-hp').addEventListener('click', () => {
+            const hp = document.getElementById('admin-player-hp').value;
+            const success = game.debugTweakHP('player', hp);
+            if (success) showToast('Player HP set!', 'success');
+        });
+        
+        document.getElementById('admin-set-opponent-hp').addEventListener('click', () => {
+            const hp = document.getElementById('admin-opponent-hp').value;
+            const success = game.debugTweakHP('opponent', hp);
+            if (success) showToast('Rival HP set!', 'success');
+        });
+        
+        document.getElementById('admin-inject-btn').addEventListener('click', () => {
+            const target = document.getElementById('admin-inject-target').value;
+            const rank = document.getElementById('admin-inject-rank').value;
+            let suit = document.getElementById('admin-inject-suit').value;
+            if (suit === 'none') suit = null;
+            
+            const success = game.debugInjectCard(target, rank, suit);
+            if (success) {
+                showToast(`Injected ${rank} of ${suit || 'Joker'}!`, 'success');
+            } else {
+                showToast('Failed card injection.', 'error');
+            }
+        });
+        
+        document.getElementById('admin-restart-btn').addEventListener('click', () => {
+            const startHP = parseInt(document.getElementById('admin-start-hp').value);
+            if (!isNaN(startHP) && startHP > 0) {
+                selectedCards = [];
+                game.initGame(startHP);
+                showToast('Duel reset!', 'info');
+            }
+        });
+        
+        // ----------------------------------------------------
+        // FIREBASE MULTIPLAYER SYNC & LOBBY LOGIC
+        // ----------------------------------------------------
+        
+        // Embedded default credentials. Replace with your actual Firebase config
+        // keys to make online play natively available out-of-the-box for all users!
+        const DEFAULT_FIREBASE_CONFIG = {
+            apiKey: "YOUR_API_KEY",
+            authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_PROJECT_ID.appspot.com",
+            messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+            appId: "YOUR_APP_ID"
+        };
+        
+        let db = null;
+        let roomRef = null;
+        let roomUnsubscribe = null;
+        window.multiplayerMode = false;
+        window.localPlayerRole = null; // 'player1' or 'player2'
+        let syncInProgress = false;
+        
+        function initFirebase(config) {
+            try {
+                if (firebase.apps.length === 0) {
+                    firebase.initializeApp(config);
+                }
+                db = firebase.firestore();
+                
+                document.getElementById('firebase-config-panel').style.display = 'none';
+                document.getElementById('firebase-lobby-panel').style.display = 'block';
+                
+                // Do not show toast if auto-initialized to keep it clean
+                const isDefault = config.apiKey === DEFAULT_FIREBASE_CONFIG.apiKey;
+                if (!isDefault) {
+                    showToast('Firebase Firestore Connected!', 'success');
+                    localStorage.setItem('barrage_firebase_config', JSON.stringify(config));
+                }
+            } catch (err) {
+                showToast('Firebase Init Error: ' + err.message, 'error');
+            }
+        }
+        
+        document.getElementById('firebase-save-btn').addEventListener('click', () => {
+            const text = document.getElementById('firebase-config-text').value.trim();
+            if (!text) {
+                showToast('Please paste a config JSON.', 'error');
+                return;
+            }
+            try {
+                const parsed = JSON.parse(text);
+                initFirebase(parsed);
+            } catch (err) {
+                showToast('Invalid JSON: ' + err.message, 'error');
+            }
+        });
+        
+        // Initialize logic: Check default configuration first, then fallback to localStorage
+        const hasDefaultKeys = DEFAULT_FIREBASE_CONFIG.apiKey && !DEFAULT_FIREBASE_CONFIG.apiKey.startsWith("YOUR_");
+        if (hasDefaultKeys) {
+            initFirebase(DEFAULT_FIREBASE_CONFIG);
+        } else {
+            const savedConfig = localStorage.getItem('barrage_firebase_config');
+            if (savedConfig) {
+                try {
+                    const parsed = JSON.parse(savedConfig);
+                    document.getElementById('firebase-config-text').value = savedConfig;
+                    initFirebase(parsed);
+                } catch (e) {}
+            } else {
+                // If neither config is present, show the setup configuration box
+                document.getElementById('firebase-config-panel').style.display = 'block';
+                document.getElementById('firebase-lobby-panel').style.display = 'none';
+            }
+        }
+        
+        document.getElementById('multi-create-btn').addEventListener('click', async () => {
+            if (!db) return;
+            const name = document.getElementById('multi-player-name').value.trim() || 'Host';
+            const roomId = Math.random().toString(36).substring(2, 8).toUpperCase();
+            
+            selectedCards = [];
+            game.initGame(20);
+            
+            const roomData = {
+                roomId: roomId,
+                status: 'waiting',
+                player1: name,
+                player2: '',
+                currentTurn: 'player1',
+                lastMoveTime: firebase.firestore.FieldValue.serverTimestamp(),
+                gameState: JSON.stringify(game.serialize())
+            };
+            
+            try {
+                roomRef = db.collection('rooms').doc(roomId);
+                await roomRef.set(roomData);
+                
+                window.multiplayerMode = true;
+                window.localPlayerRole = 'player1';
+                
+                document.getElementById('multi-room-id').innerText = roomId;
+                document.getElementById('multi-role').innerText = 'Room Creator (P1)';
+                document.getElementById('multi-role').style.color = 'var(--neon-blue)';
+                document.getElementById('multi-status').innerText = 'Waiting for opponent...';
+                document.getElementById('multi-status').style.color = 'var(--gold)';
+                document.getElementById('multi-status-panel').style.display = 'block';
+                
+                document.getElementById('multi-create-btn').style.display = 'none';
+                document.getElementById('multi-join-container').style.display = 'none';
+                document.getElementById('multi-disconnect-btn').style.display = 'block';
+                
+                roomUnsubscribe = roomRef.onSnapshot(onRoomUpdate);
+                showToast(`Room ${roomId} created!`, 'success');
+            } catch (err) {
+                showToast('Failed to create room: ' + err.message, 'error');
+            }
+        });
+        
+        document.getElementById('multi-join-btn').addEventListener('click', async () => {
+            if (!db) return;
+            const code = document.getElementById('multi-join-code').value.trim().toUpperCase();
+            const name = document.getElementById('multi-player-name').value.trim() || 'Challenger';
+            
+            if (!code) {
+                showToast('Enter a room code!', 'error');
+                return;
+            }
+            
+            try {
+                roomRef = db.collection('rooms').doc(code);
+                const snapshot = await roomRef.get();
+                if (!snapshot.exists) {
+                    showToast('Room not found!', 'error');
+                    return;
+                }
+                
+                const data = snapshot.data();
+                if (data.status !== 'waiting') {
+                    showToast('Room is full or inactive.', 'error');
+                    return;
+                }
+                
+                await roomRef.update({
+                    status: 'active',
+                    player2: name,
+                    lastMoveTime: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                
+                window.multiplayerMode = true;
+                window.localPlayerRole = 'player2';
+                
+                document.getElementById('multi-room-id').innerText = code;
+                document.getElementById('multi-role').innerText = 'Opponent Guest (P2)';
+                document.getElementById('multi-role').style.color = 'var(--neon-red)';
+                document.getElementById('multi-status').innerText = 'Connected!';
+                document.getElementById('multi-status').style.color = 'var(--green)';
+                document.getElementById('multi-status-panel').style.display = 'block';
+                
+                document.getElementById('multi-create-btn').style.display = 'none';
+                document.getElementById('multi-join-container').style.display = 'none';
+                document.getElementById('multi-disconnect-btn').style.display = 'block';
+                
+                roomUnsubscribe = roomRef.onSnapshot(onRoomUpdate);
+                showToast(`Joined Room ${code}!`, 'success');
+            } catch (err) {
+                showToast('Failed to join room: ' + err.message, 'error');
+            }
+        });
+        
+        document.getElementById('multi-disconnect-btn').addEventListener('click', () => {
+            if (roomUnsubscribe) {
+                roomUnsubscribe();
+                roomUnsubscribe = null;
+            }
+            
+            window.multiplayerMode = false;
+            window.localPlayerRole = null;
+            roomRef = null;
+            
+            document.getElementById('multi-status-panel').style.display = 'none';
+            document.getElementById('multi-create-btn').style.display = 'block';
+            document.getElementById('multi-join-container').style.display = 'block';
+            document.getElementById('multi-disconnect-btn').style.display = 'none';
+            
+            showToast('Left the multiplayer session.', 'info');
+            game.initGame(20);
+            renderUI();
+        });
+        
+        function onRoomUpdate(doc) {
+            if (!doc.exists) return;
+            const data = doc.data();
+            
+            if (data.status === 'active') {
+                document.getElementById('multi-status').innerText = `Connected! ${data.player1} vs ${data.player2}`;
+                document.getElementById('multi-status').style.color = 'var(--green)';
+            }
+            
+            if (data.gameState) {
+                syncInProgress = true;
+                const parsedState = JSON.parse(data.gameState);
+                game.deserialize(parsedState);
+                selectedCards = [];
+                renderUI();
+                syncInProgress = false;
+            }
+        }
+
+        // Start Render
+        renderUI();
+        
+    </script>
+</body>
+</html>
